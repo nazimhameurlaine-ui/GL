@@ -153,7 +153,9 @@ export const orders = statuses.map((status, i) => ({
   plannedDate: ["confirmed", "shipped", "delivered"].includes(status)
     ? "2026-12-12"
     : null,
-  createdAt: `2026-12-${String(8 - (i % 7)).padStart(2, "0")}T10:${i}0:00`,
+  createdAt: new Date(
+    Date.UTC(2026, 11, 8 - (i % 7), 10, i * 5),
+  ).toISOString(),
 }));
 
 export const stockMovements = [
