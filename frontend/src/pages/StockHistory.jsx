@@ -5,7 +5,7 @@ import { DataTable } from "../components/ui/Table";
 import { formatDate } from "../lib/helpers";
 
 export function StockHistory() {
-  const { movements, products } = useStore();
+  const { movements } = useStore();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const filtered = movements.filter(
@@ -39,12 +39,10 @@ export function StockHistory() {
       </div>
       {filtered.length ? (
         <DataTable headers={["Date", "Produit", "Quantité", "Motif", "Auteur"]}>
-          {filtered.map((m) => {
-            const p = products.find((x) => x.id === m.productId);
-            return (
+          {filtered.map((m) => (
               <tr key={m.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-3">{formatDate(m.date)}</td>
-                <td className="px-4 py-3">{p?.name}</td>
+                <td className="px-4 py-3">{m.productName}</td>
                 <td
                   className={`px-4 py-3 text-right tabular-nums ${m.quantity >= 0 ? "text-success" : "text-danger"}`}
                 >
@@ -54,8 +52,7 @@ export function StockHistory() {
                 <td className="px-4 py-3">{m.reason}</td>
                 <td className="px-4 py-3">{m.author}</td>
               </tr>
-            );
-          })}
+            ))}
         </DataTable>
       ) : (
         <EmptyState title="Aucun mouvement pour cette période." />

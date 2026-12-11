@@ -3,15 +3,16 @@ import { useStore } from "../store/Store";
 import { Alert, ButtonLink, Field, Input, PageHeader } from "../components/ui";
 import { DataTable } from "../components/ui/Table";
 import { StockIndicator } from "../components/ui/Shop";
-import { categories } from "../data/seed";
 
 export function Stock() {
-  const { products } = useStore();
+  const { stockLevels } = useStore();
   const [search, setSearch] = useState("");
-  const filtered = products.filter((p) =>
+  const filtered = stockLevels.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()),
   );
-  const low = products.filter((p) => p.stock > 0 && p.stock <= p.lowStock);
+  const low = stockLevels.filter(
+    (p) => p.stock > 0 && p.stock <= p.lowStock,
+  );
   return (
     <>
       <PageHeader
@@ -41,14 +42,13 @@ export function Stock() {
         headers={["Produit", "Catégorie", "Niveau", "Statut", "Action"]}
       >
         {filtered.map((p) => {
-          const cat = categories.find((c) => c.id === p.categoryId);
           return (
             <tr
               key={p.id}
               className="border-b border-line last:border-0 hover:bg-brand-soft/40"
             >
               <td className="px-4 py-3 font-medium">{p.name}</td>
-              <td className="px-4 py-3">{cat?.name}</td>
+              <td className="px-4 py-3">{p.categoryName}</td>
               <td className="px-4 py-3 tabular-nums">{p.stock}</td>
               <td className="px-4 py-3">
                 <StockIndicator stock={p.stock} />

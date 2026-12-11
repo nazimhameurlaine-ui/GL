@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useStore } from "../store/Store";
 import { CategoryChips, ProductGrid } from "../components/ui/Shop";
-import { categories } from "../data/seed";
 
 export function Home() {
-  const { products } = useStore();
+  const { products, categories } = useStore();
   const [category, setCategory] = useState("");
   const shown = category
     ? products.filter((p) => p.categoryId === category)

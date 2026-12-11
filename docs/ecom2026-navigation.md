@@ -2,7 +2,9 @@
 
 Based on the French wireframes (22 pages). Solid arrows are links between pages; dotted arrows need a sign-in or pass work to another role.
 
-The diagrams below describe the intended wireframe flow. The current frontend routes are in `frontend/src/App.jsx`; they are not all implemented features, and sign-in/role checks are demo-only.
+The diagrams below describe the intended wireframe flow. Current routes are in
+`frontend/src/App.jsx`; authentication and data now use the FastAPI backend.
+Some wireframe features remain outside the frontend UI.
 
 ## Public, sign-in and shopper
 
@@ -63,17 +65,22 @@ A shopper who isn't signed in goes through P5 before P7.
 | Area | Routes |
 |---|---|
 | Public and shopper | `/`, `/resultats`, `/produit/:id`, `/panier`, `/validation`, `/paiement`, `/confirmation`, `/commandes`, `/commandes/:id` |
+| Vendor | `/vendeur` |
 | Sign-in and sign-up | `/connexion`, `/inscription` |
 | Warehouse | `/magasin`, `/magasin/commandes`, `/magasin/livraisons/:id` |
 | Stock management | `/stock`, `/stock/mise-a-jour`, `/stock/historique` |
-| Admin | `/admin`, `/admin/stock`, `/admin/travail` |
+| Admin | `/admin`, `/admin/stock`, `/admin/utilisateurs`, `/admin/travail` |
 | Driver | `/livreur`, `/livreur/:id` |
 
-Protected routes check the demo user's role in frontend state. The frontend currently has no backend API integration or server-side authentication. Vendor routes, an account page, admin approvals and user/product/category management, and a dedicated admin orders-and-sales page are not implemented.
+Protected routes use the authenticated user's backend role; the API enforces
+authorization independently. The frontend supports vendor orders/products and
+admin user approvals. Account editing, admin category/product management,
+payment verification/refunds, and an admin-wide order list do not currently
+have frontend screens.
 
 ## Gaps to fix in the wireframes
 
-- No vendor pages and no "My account" page.
+- No "My account" page.
 - No target is shown for the "Continuer" button on P4 (probably P1).
 - No target is shown for "Déconnexion" (probably P5).
 - Staff pages have limited ways back, for example from P13 to P12.

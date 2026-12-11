@@ -35,6 +35,7 @@ export function RequireRole({ roles, children }) {
   if (!roles.includes(user.role)) {
     const home = {
       shopper: "/",
+      vendor: "/vendeur",
       warehouse: "/magasin",
       stock: "/stock",
       admin: "/admin",
@@ -73,7 +74,7 @@ export function ToastRegion() {
 }
 
 export function PublicLayout() {
-  const { cart, user, dispatch } = useStore();
+  const { cart, user, signOut } = useStore();
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
   const submit = (e) => {
@@ -125,14 +126,25 @@ export function PublicLayout() {
             {user ? (
               <>
                 <Link
-                  to="/commandes"
+                  to={
+                    {
+                      shopper: "/commandes",
+                      vendor: "/vendeur",
+                      warehouse: "/magasin",
+                      stock: "/stock",
+                      admin: "/admin",
+                      driver: "/livreur",
+                    }[user.role] || "/"
+                  }
                   className="hidden rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-soft sm:block"
                 >
-                  Mes commandes
+                  {user.role === "shopper"
+                    ? "Mes commandes"
+                    : "Mon espace"}
                 </Link>
                 <button
                   aria-label="Déconnexion"
-                  onClick={() => dispatch({ type: "SET_USER", value: null })}
+                  onClick={signOut}
                   className="grid size-11 place-items-center text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   <LogOut className="size-5" />
@@ -186,11 +198,12 @@ const staffLinks = {
   admin: [
     ["Tableau", "/admin", LayoutDashboard],
     ["Consultation stock", "/admin/stock", Package],
-    ["Suivi du travail", "/admin/travail", Users],
+    ["Utilisateurs", "/admin/utilisateurs", Users],
+    ["Activité du stock", "/admin/travail", Users],
   ],
 };
 export function StaffLayout() {
-  const { user, dispatch } = useStore();
+  const { user, signOut } = useStore();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
@@ -234,7 +247,7 @@ export function StaffLayout() {
         </Link>
         {nav()}
         <button
-          onClick={() => dispatch({ type: "SET_USER", value: null })}
+          onClick={signOut}
           className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-canvas"
         >
           <LogOut className="size-5" />
@@ -274,7 +287,7 @@ export function StaffLayout() {
             </button>
             {nav(true)}
             <button
-              onClick={() => dispatch({ type: "SET_USER", value: null })}
+              onClick={signOut}
               className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium"
             >
               <LogOut className="size-5" />
@@ -292,7 +305,7 @@ export function StaffLayout() {
 }
 
 export function DriverLayout() {
-  const { dispatch } = useStore();
+  const { signOut } = useStore();
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3">
@@ -303,7 +316,7 @@ export function DriverLayout() {
           Ecom 2026
         </Link>
         <button
-          onClick={() => dispatch({ type: "SET_USER", value: null })}
+          onClick={signOut}
           aria-label="Déconnexion"
           className="grid size-11 place-items-center text-brand"
         >

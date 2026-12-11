@@ -5,12 +5,9 @@ import { Card, EmptyState, PageHeader, SegmentedControl, StatusBadge } from "../
 import { formatDate, formatPrice } from "../lib/helpers";
 
 export function Orders() {
-  const { orders, user } = useStore();
+  const { orders } = useStore();
   const [tab, setTab] = useState("current");
-  const mine = orders.filter(
-    (o) => o.customer === user?.name || o.customer === "Amine Client",
-  );
-  const shown = mine.filter((o) =>
+  const shown = orders.filter((o) =>
     tab === "current"
       ? ["pending", "confirmed", "shipped"].includes(o.status)
       : ["delivered", "cancelled"].includes(o.status),

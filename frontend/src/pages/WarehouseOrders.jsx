@@ -1,14 +1,26 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useStore } from "../store/Store";
-import { Button, ButtonLink, EmptyState, Field, Input, PageHeader, Select, StatusBadge } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  StatusBadge,
+} from "../components/ui";
 import { DataTable } from "../components/ui/Table";
 import { formatDate, formatPrice } from "../lib/helpers";
+import { api } from "../lib/api";
 
 export function WarehouseOrders() {
-  const { orders, dispatch } = useStore();
+  const { orders, dispatch, reload } = useStore();
   const [params, setParams] = useSearchParams();
   const [date, setDate] = useState(params.get("date") || "");
+  const [error, setError] = useState("");
   const status = params.get("status") || "";
   const filtered = orders.filter(
     (o) =>
@@ -20,16 +32,20 @@ export function WarehouseOrders() {
     v ? next.set("status", v) : next.delete("status");
     setParams(next);
   };
-  const confirm = (o) =>
-    dispatch({
-      type: "UPDATE_ORDER",
-      id: o.id,
-      status: "confirmed",
-      values: { status: "confirmed" },
-    });
+  const confirm = async (order) => {
+    setError("");
+    try {
+      await api.confirmWarehouseOrder(order.id);
+      await reload();
+      dispatch({ type: "TOAST", message: "Commande confirmée" });
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
   return (
     <>
       <PageHeader title="Commandes" />
+      {error && <Alert type="danger">{error}</Alert>}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <Field label="Statut" htmlFor="status">
           <Select

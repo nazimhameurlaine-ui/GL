@@ -17,6 +17,8 @@ export { StockUpdate } from "./StockUpdate";
 export { StockHistory } from "./StockHistory";
 export { AdminDashboard } from "./AdminDashboard";
 export { AdminStock } from "./AdminStock";
+export { AdminUsers } from "./AdminUsers";
 export { WorkActivity } from "./WorkActivity";
 export { DriverHome } from "./DriverHome";
 export { DriverOrder } from "./DriverOrder";
+export { VendorDashboard } from "./VendorDashboard";

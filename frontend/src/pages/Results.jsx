@@ -3,11 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { useStore } from "../store/Store";
 import { Button, Card, EmptyState, Field, Input, Select } from "../components/ui";
 import { ProductGrid } from "../components/ui/Shop";
-import { categories } from "../data/seed";
 
 export function Results() {
   const [params, setParams] = useSearchParams();
-  const { products } = useStore();
+  const { products, categories } = useStore();
   const [open, setOpen] = useState(false);
   const q = (params.get("q") || "").toLowerCase();
   const cat = params.get("cat") || "";

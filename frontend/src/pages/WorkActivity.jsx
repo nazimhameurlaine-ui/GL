@@ -1,62 +1,38 @@
-import { useState } from "react";
-import { PageHeader, SegmentedControl, StatusBadge } from "../components/ui";
+import { useStore } from "../store/Store";
+import { EmptyState, PageHeader } from "../components/ui";
 import { DataTable } from "../components/ui/Table";
+import { formatDate } from "../lib/helpers";
 
 export function WorkActivity() {
-  const [role, setRole] = useState("Tous");
-  const activity = [
-    {
-      person: "Sara Magasin",
-      role: "Magasin",
-      task: "Confirmation de commande",
-      status: "confirmed",
-      time: "10:42",
-    },
-    {
-      person: "Nabil Stock",
-      role: "Stock",
-      task: "Réception fournisseur",
-      status: "delivered",
-      time: "09:18",
-    },
-    {
-      person: "Yacine Livreur",
-      role: "Livraison",
-      task: "Commande récupérée",
-      status: "shipped",
-      time: "Hier 16:30",
-    },
-  ];
-  const filtered =
-    role === "Tous" ? activity : activity.filter((a) => a.role === role);
+  const { movements } = useStore();
   return (
     <>
-      <PageHeader title="Suivi du travail" />
-      <SegmentedControl
-        options={[
-          { value: "Tous", label: "Tous" },
-          { value: "Magasin", label: "Magasin" },
-          { value: "Stock", label: "Stock" },
-          { value: "Livraison", label: "Livraison" },
-        ]}
-        value={role}
-        onChange={setRole}
-      />
-      <div className="mt-4">
-        <DataTable headers={["Personne", "Rôle", "Tâche", "Statut", "Heure"]}>
-          {filtered.map((a, i) => (
-            <tr key={i} className="border-b border-line last:border-0">
-              <td className="px-4 py-3">{a.person}</td>
-              <td className="px-4 py-3">{a.role}</td>
-              <td className="px-4 py-3">{a.task}</td>
-              <td className="px-4 py-3">
-                <StatusBadge status={a.status} />
+      <PageHeader title="Activité du stock" />
+      {movements.length ? (
+        <DataTable
+          headers={["Date", "Auteur", "Produit", "Motif", "Quantité"]}
+        >
+          {movements.map((movement) => (
+            <tr
+              key={movement.id}
+              className="border-b border-line last:border-0"
+            >
+              <td className="px-4 py-3">{formatDate(movement.date)}</td>
+              <td className="px-4 py-3">{movement.author}</td>
+              <td className="px-4 py-3">{movement.productName}</td>
+              <td className="px-4 py-3">{movement.reason}</td>
+              <td
+                className={`px-4 py-3 text-right tabular-nums ${movement.quantity >= 0 ? "text-success" : "text-danger"}`}
+              >
+                {movement.quantity > 0 ? "+" : ""}
+                {movement.quantity}
               </td>
-              <td className="px-4 py-3">{a.time}</td>
             </tr>
           ))}
         </DataTable>
-      </div>
+      ) : (
+        <EmptyState title="Aucun mouvement de stock enregistré." />
+      )}
     </>
   );
 }

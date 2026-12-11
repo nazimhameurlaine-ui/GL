@@ -1,30 +1,24 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import { useStore } from "../store/Store";
-import { Card, EmptyState, PageHeader, StatusBadge, Switch } from "../components/ui";
+import { Card, EmptyState, PageHeader, StatusBadge } from "../components/ui";
+import { formatPrice } from "../lib/helpers";
 
 export function DriverHome() {
   const { orders } = useStore();
-  const [available, setAvailable] = useState(true);
-  const assigned = orders.filter(
-    (o) => o.driverId === "d1" && ["confirmed", "shipped"].includes(o.status),
+  const assigned = orders.filter((order) =>
+    ["confirmed", "shipped"].includes(order.status),
   );
   return (
     <>
       <PageHeader title="Mes livraisons" />
       <Card className="flex items-center justify-between">
         <div>
-          <p className="font-semibold">
-            {available ? "Disponible" : "Indisponible"}
+          <p className="font-semibold">Affectations de livraison</p>
+          <p className="text-sm text-muted">
+            La disponibilité est gérée automatiquement selon vos livraisons.
           </p>
-          <p className="text-sm text-muted">Visibilité pour les affectations</p>
         </div>
-        <Switch
-          checked={available}
-          onChange={setAvailable}
-          label="Disponibilité"
-        />
       </Card>
       {assigned.length ? (
         <div className="space-y-3">
@@ -43,7 +37,7 @@ export function DriverHome() {
                 {o.address}
               </p>
               <p className="mt-2 font-display text-lg font-bold">
-                {o.total} DA
+                {formatPrice(o.total)}
               </p>
             </Link>
           ))}

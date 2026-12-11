@@ -1,9 +1,19 @@
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Check, CircleCheck, Clock, Truck } from "lucide-react";
 import { useStore } from "../store/Store";
-import { Alert, ButtonLink, Card, EmptyState, PageHeader } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  PageHeader,
+} from "../components/ui";
 import { formatDate, formatPrice } from "../lib/helpers";
 import { STATUS } from "../lib/status";
+import { api } from "../lib/api";
+import { toOrder } from "../lib/adapters";
 
 function OrderRoute({ status, history = [] }) {
   if (status === "cancelled")
@@ -62,7 +72,9 @@ function OrderRoute({ status, history = [] }) {
 
 export function OrderDetail() {
   const { id } = useParams();
-  const { orders, products } = useStore();
+  const { orders, dispatch, reload } = useStore();
+  const [error, setError] = useState("");
+  const [cancelling, setCancelling] = useState(false);
   const order = orders.find((o) => o.id === id);
   if (!order)
     return (
@@ -71,12 +83,37 @@ export function OrderDetail() {
         action={<ButtonLink to="/commandes">Retour aux commandes</ButtonLink>}
       />
     );
+  const cancel = async () => {
+    setError("");
+    setCancelling(true);
+    try {
+      const updated = toOrder(await api.cancelOrder(order.id));
+      dispatch({ type: "UPDATE_ORDER", id: order.id, values: updated });
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setCancelling(false);
+    }
+  };
   return (
     <>
       <PageHeader
         title={`Commande ${order.id}`}
         back={{ to: "/commandes", label: "Retour aux commandes" }}
+        actions={
+          order.status === "pending" && (
+            <Button
+              variant="secondary"
+              onClick={cancel}
+              disabled={cancelling}
+            >
+              {cancelling ? "Annulation…" : "Annuler la commande"}
+            </Button>
+          )
+        }
       />
+      {error && <Alert type="danger">{error}</Alert>}
       <Card>
         <OrderRoute status={order.status} history={order.statusHistory} />
       </Card>
@@ -85,13 +122,12 @@ export function OrderDetail() {
           <h2 className="mb-3 font-display text-xl font-semibold">Articles</h2>
           <div className="space-y-3">
             {order.items.map((l, i) => {
-              const p = products.find((x) => x.id === l.productId);
               return (
                 <div key={i} className="flex justify-between text-sm">
                   <span>
-                    {l.quantity} × {p?.name}
+                    {l.quantity} × {l.productName}
                   </span>
-                  <b>{formatPrice((p?.price || 0) * l.quantity)}</b>
+                  <b>{formatPrice(l.lineTotal)}</b>
                 </div>
               );
             })}

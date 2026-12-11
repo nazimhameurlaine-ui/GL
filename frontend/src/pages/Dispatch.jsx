@@ -1,18 +1,28 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useStore } from "../store/Store";
-import { Button, ButtonLink, Card, EmptyState, Field, Input, PageHeader, Select } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+} from "../components/ui";
 import { formatPrice } from "../lib/helpers";
+import { api } from "../lib/api";
 
 export function Dispatch() {
   const { id } = useParams();
-  const { orders, drivers, dispatch } = useStore();
+  const { orders, drivers, dispatch, reload } = useStore();
   const navigate = useNavigate();
   const order = orders.find((o) => o.id === id);
-  const [driverId, setDriverId] = useState(
-    drivers.find((d) => d.available)?.id || "",
-  );
+  const [driverId, setDriverId] = useState(drivers[0]?.id || "");
   const [date, setDate] = useState("");
+  const [error, setError] = useState("");
   if (!order)
     return (
       <EmptyState
@@ -22,16 +32,20 @@ export function Dispatch() {
         }
       />
     );
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
-    if (!date || date < new Date().toISOString().slice(0, 10)) return;
-    dispatch({
-      type: "UPDATE_ORDER",
-      id: order.id,
-      values: { driverId, plannedDate: date },
-    });
-    dispatch({ type: "TOAST", message: "Livraison organisée" });
-    navigate("/magasin/commandes");
+    setError("");
+    try {
+      await api.assignDelivery(order.id, {
+        driver_id: driverId,
+        planned_date: date,
+      });
+      await reload();
+      dispatch({ type: "TOAST", message: "Livraison organisée" });
+      navigate("/magasin/commandes");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
   return (
     <>
@@ -50,15 +64,15 @@ export function Dispatch() {
         </Card>
         <Card>
           <form onSubmit={save} className="space-y-4">
+            {error && <Alert type="danger">{error}</Alert>}
             <Field label="Livreur" htmlFor="driver">
               <Select
                 id="driver"
                 value={driverId}
                 onChange={(e) => setDriverId(e.target.value)}
+                required
               >
-                {drivers
-                  .filter((d) => d.available)
-                  .map((d) => (
+                {drivers.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
@@ -75,9 +89,14 @@ export function Dispatch() {
                 required
               />
             </Field>
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={!drivers.length}>
               Enregistrer
             </Button>
+            {!drivers.length && (
+              <p className="text-sm text-muted">
+                Aucun livreur approuvé n’est actuellement disponible.
+              </p>
+            )}
           </form>
         </Card>
       </div>

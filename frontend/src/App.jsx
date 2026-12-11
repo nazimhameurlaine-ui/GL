@@ -14,6 +14,7 @@ import {
 import {
   AdminDashboard,
   AdminStock,
+  AdminUsers,
   Cart,
   Checkout,
   Confirmation,
@@ -34,15 +35,53 @@ import {
   WarehouseDashboard,
   WarehouseOrders,
   WorkActivity,
+  VendorDashboard,
 } from "./pages";
+import { useStore } from "./store/Store";
 
-function App() {
+function AppRoutes() {
+  const { initialized, startupError } = useStore();
+  if (!initialized) {
+    return (
+      <main className="grid min-h-dvh place-items-center p-6 text-center">
+        <p>Connexion au serveur…</p>
+      </main>
+    );
+  }
+  if (startupError) {
+    return (
+      <main className="grid min-h-dvh place-items-center p-6">
+        <div className="max-w-lg space-y-3 text-center">
+          <h1 className="font-display text-xl font-bold">
+            Le serveur est indisponible
+          </h1>
+          <p role="alert" className="text-muted">
+            {startupError}
+          </p>
+          <button
+            type="button"
+            className="rounded-lg bg-brand px-4 py-2 font-medium text-white"
+            onClick={() => window.location.reload()}
+          >
+            Réessayer
+          </button>
+        </div>
+      </main>
+    );
+  }
   return (
-    <StoreProvider>
-      <BrowserRouter>
-        <Routes>
+    <BrowserRouter>
+      <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Home />} />
+            <Route
+              path="/vendeur"
+              element={
+                <RequireRole roles={["vendor"]}>
+                  <VendorDashboard />
+                </RequireRole>
+              }
+            />
             <Route path="/resultats" element={<Results />} />
             <Route path="/produit/:id" element={<Product />} />
             <Route path="/panier" element={<Cart />} />
@@ -169,6 +208,14 @@ function App() {
               }
             />
             <Route
+              path="/admin/utilisateurs"
+              element={
+                <RequireRole roles={["admin"]}>
+                  <AdminUsers />
+                </RequireRole>
+              }
+            />
+            <Route
               path="/admin/travail"
               element={
                 <RequireRole roles={["admin"]}>
@@ -188,8 +235,15 @@ function App() {
             <Route path="/livreur/:id" element={<DriverOrder />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function App() {
+  return (
+    <StoreProvider>
+      <AppRoutes />
     </StoreProvider>
   );
 }

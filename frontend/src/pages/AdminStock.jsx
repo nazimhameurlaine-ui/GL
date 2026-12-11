@@ -3,12 +3,11 @@ import { useStore } from "../store/Store";
 import { Field, Input, PageHeader } from "../components/ui";
 import { DataTable } from "../components/ui/Table";
 import { StockIndicator } from "../components/ui/Shop";
-import { categories } from "../data/seed";
 
 export function AdminStock() {
-  const { products } = useStore();
+  const { stockLevels } = useStore();
   const [search, setSearch] = useState("");
-  const filtered = products.filter((p) =>
+  const filtered = stockLevels.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()),
   );
   return (
@@ -28,7 +27,7 @@ export function AdminStock() {
           <tr key={p.id} className="border-b border-line last:border-0">
             <td className="px-4 py-3">{p.name}</td>
             <td className="px-4 py-3">
-              {categories.find((c) => c.id === p.categoryId)?.name}
+              {p.categoryName}
             </td>
             <td className="px-4 py-3 text-right tabular-nums">{p.stock}</td>
             <td className="px-4 py-3">

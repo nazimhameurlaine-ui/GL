@@ -4,11 +4,11 @@ An e-commerce website where shoppers buy from vendors, warehouse and stock staff
 
 ## Frontend implementation status
 
-This document describes the planned product scope; it is not a checklist of fully working features. The current React frontend is a client-side prototype with seeded data and browser-local state, not a backend-connected application. Its routes cover the shopper, warehouse, stock, driver, and some admin screens. The account page, vendor product/order screens, and admin approvals, user/product/category management, and dedicated orders-and-sales page do not currently have routes.
+This document describes the planned product scope; it is not a checklist of fully working features. The React frontend is connected to the FastAPI backend for shopper, warehouse, vendor, stock, driver, and selected admin workflows. The cart remains browser-local. The account page, admin category/product management, transfer verification/refunds, and an admin-wide order list do not currently have frontend screens.
 
-Current routes are listed in [the navigation document](ecom2026-navigation.md). Sign-in checks bundled demo users, and sign-up is a UI demonstration; neither communicates with a server.
+Current routes are listed in [the navigation document](ecom2026-navigation.md). Sign-in and sign-up communicate with the backend; vendor and driver accounts require admin approval.
 
-The proposed backend API, data model, and request flows are documented in [the backend design proposal](ecom2026-backend-design.md).
+The backend API, data model, and request flows are documented in [the backend design](ecom2026-backend-design.md).
 
 ## Pages (28)
 
@@ -74,7 +74,7 @@ The "Wireframe" column gives the page number in the French mock-ups. "None" mean
 
 ## Order status
 
-The frontend prototype currently uses **Pending → Confirmed → Shipped → Delivered**, or **Cancelled** (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`). It has no `prepared` status. Confirm whether the intended workflow needs a separate preparation status before treating this as the final business rule.
+The backend uses **Pending → Confirmed → Shipped → Delivered**, or **Cancelled** (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`). Vendor fulfillment readiness is a separate status and does not currently gate warehouse confirmation or shipping.
 
 ## To settle
 

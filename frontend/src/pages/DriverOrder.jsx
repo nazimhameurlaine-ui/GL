@@ -2,15 +2,27 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import { useStore } from "../store/Store";
-import { Button, ButtonLink, Card, EmptyState, Field, Input, PageHeader, StatusBadge } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  StatusBadge,
+} from "../components/ui";
 import { formatPrice } from "../lib/helpers";
+import { api } from "../lib/api";
+import { toDelivery } from "../lib/adapters";
 
 export function DriverOrder() {
   const { id } = useParams();
-  const { orders, products, dispatch } = useStore();
+  const { orders, dispatch } = useStore();
   const navigate = useNavigate();
-  const [collected, setCollected] = useState(false);
   const [cashRecorded, setCashRecorded] = useState(false);
+  const [error, setError] = useState("");
   const order = orders.find((o) => o.id === id);
   if (!order)
     return (
@@ -19,26 +31,40 @@ export function DriverOrder() {
         action={<ButtonLink to="/livreur">Retour aux livraisons</ButtonLink>}
       />
     );
-  const collect = () => {
-    dispatch({
-      type: "UPDATE_ORDER",
-      id: order.id,
-      status: "shipped",
-      values: { status: "shipped" },
-    });
-    dispatch({ type: "TOAST", message: "Livraison récupérée" });
-    setCollected(true);
+  const updateStatus = async (status) => {
+    setError("");
+    try {
+      const delivery = await api.updateDriverDelivery(order.deliveryId, status);
+      const updated = toDelivery(delivery);
+      dispatch({
+        type: "UPDATE_ORDER",
+        id: order.id,
+        values: updated,
+      });
+      if (status === "shipped") {
+        dispatch({ type: "TOAST", message: "Livraison récupérée" });
+      } else {
+        dispatch({ type: "TOAST", message: "Livraison terminée" });
+        navigate("/livreur");
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
-  const deliver = () => {
-    if (order.paymentMethod === "cash" && !cashRecorded) return;
-    dispatch({
-      type: "UPDATE_ORDER",
-      id: order.id,
-      status: "delivered",
-      values: { status: "delivered" },
-    });
-    dispatch({ type: "TOAST", message: "Livraison terminée" });
-    navigate("/livreur");
+  const recordCash = async () => {
+    setError("");
+    try {
+      await api.collectCash(order.deliveryId, order.total.toFixed(2));
+      dispatch({
+        type: "UPDATE_ORDER",
+        id: order.id,
+        values: { paymentStatus: "collected" },
+      });
+      setCashRecorded(true);
+      dispatch({ type: "TOAST", message: "Encaissement enregistré" });
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
   return (
     <>
@@ -46,6 +72,7 @@ export function DriverOrder() {
         title={`Livraison ${order.id}`}
         back={{ to: "/livreur", label: "Retour" }}
       />
+      {error && <Alert type="danger">{error}</Alert>}
       <Card>
         <div className="flex gap-3">
           <MapPin className="mt-1 size-5 shrink-0 text-brand" />
@@ -65,22 +92,21 @@ export function DriverOrder() {
       </Card>
       <Card>
         <h2 className="mb-3 font-display text-xl font-semibold">Articles</h2>
-        {order.items.map((l, i) => {
-          const p = products.find((x) => x.id === l.productId);
-          return (
+        {order.items.map((l, i) => (
             <div
               key={i}
               className="flex justify-between border-b border-line py-3 text-sm last:border-0"
             >
               <span>
-                {l.quantity} × {p?.name}
+                {l.quantity} × {l.productName}
               </span>
-              <StatusBadge status={order.status} />
+              <span>
+                {formatPrice(l.lineTotal)} · <StatusBadge status={order.status} />
+              </span>
             </div>
-          );
-        })}
+          ))}
       </Card>
-      {order.paymentMethod === "cash" && (
+      {order.paymentMethod === "cash" && order.status === "shipped" && (
         <Card className="bg-signal-soft">
           <p className="text-sm text-muted">Montant à encaisser</p>
           <p className="font-display text-3xl font-bold tabular-nums">
@@ -92,12 +118,12 @@ export function DriverOrder() {
           <Button
             className="mt-3 w-full"
             size="lg"
-            onClick={() => {
-              setCashRecorded(true);
-              dispatch({ type: "TOAST", message: "Encaissement enregistré" });
-            }}
+            disabled={cashRecorded || order.paymentStatus === "collected"}
+            onClick={recordCash}
           >
-            Confirmer l’encaissement
+            {cashRecorded || order.paymentStatus === "collected"
+              ? "Encaissement confirmé"
+              : "Confirmer l’encaissement"}
           </Button>
         </Card>
       )}
@@ -105,17 +131,18 @@ export function DriverOrder() {
         size="lg"
         className="w-full"
         disabled={
-          order.status === "shipped" ? false : order.status === "delivered"
+          order.status === "delivered" ||
+          order.status === "cancelled" ||
+          (order.status === "shipped" &&
+            (order.paymentMethod === "cash"
+              ? order.paymentStatus !== "collected" && !cashRecorded
+              : order.paymentStatus !== "paid"))
         }
-        onClick={
-          order.status === "confirmed" ||
-          (!collected && order.status === "confirmed")
-            ? collect
-            : deliver
+        onClick={() =>
+          updateStatus(order.status === "confirmed" ? "shipped" : "delivered")
         }
       >
-        {order.status === "confirmed" ||
-        (!collected && order.status === "confirmed")
+        {order.status === "confirmed"
           ? "Marquer comme récupérée"
           : "Marquer comme livrée"}
       </Button>

@@ -61,6 +61,21 @@ npm --prefix frontend install
 
 `npm install` تحمّل dependencies وتجهّز المشروع. ديرها أول مرة بعد الـ clone، وعاودها غير إذا تبدّل `package.json` أو `package-lock.json`.
 
+باش تخدم المشروع كامل، لازم تشغّل الـ **backend** والواجهة كل واحد في Terminal:
+
+1. حضّر وشغّل الـ backend حسب التعليمات في [`backend/README.md`](backend/README.md).
+2. خلي الـ backend خدام، وافتح Terminal ثاني من جذر المشروع وشغّل:
+
+</div>
+
+```bash
+npm --prefix frontend run dev
+```
+
+<div dir="rtl">
+
+الواجهة تتصل تلقائيا بالـ API على `http://127.0.0.1:8000`. بيانات المنتجات والطلبات والحسابات تجي من الـ backend؛ الـ panier فقط يبقى محفوظ في navigateur.
+
 ### كل مرة تحب تخدم
 
 1. **روح لـ master:** لتحت على اليسار تلقى اسم الـ branch. كليكي عليه وخيّر `master`.

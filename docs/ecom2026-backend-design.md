@@ -1,15 +1,15 @@
 # Ecom 2026: Backend Design Proposal
 
-This is a proposed backend design based on the page, use-case, and navigation
-documents and the current React prototype. It assumes **FastAPI**, **SQLAlchemy**,
-and a relational database. It describes a target design, not an existing API or
-database schema.
+This design records the intended backend architecture and flows derived from
+the page, use-case, and navigation documents. The FastAPI/SQLAlchemy backend and
+frontend integration are now implemented. For runnable setup and actual
+decisions/limitations, see [`backend/README.md`](../backend/README.md) and
+[`backend/DECISIONS.md`](../backend/DECISIONS.md).
 
-The current frontend keeps sample data in `frontend/src/data/seed.js` and
-browser state in `localStorage`; it does not call an API. Its checkout, role
-checks, and payments are demonstrations. Backend authentication,
-authorization, price calculation, inventory, and order status must be
-implemented server-side before the application is used with real customers.
+The frontend now calls the API for authentication, catalog, orders, stock, and
+role-specific workflows. It stores only the cart and bearer token in browser
+storage. The backend remains a development/demo system: card payments use a
+mock provider and the configured database is SQLite.
 
 ## 1. Proposed system architecture
 
@@ -20,7 +20,7 @@ flowchart LR
     Auth["Authentication and role authorization"]
     Services["Domain services<br/>catalog, orders, stock, delivery"]
     ORM["SQLAlchemy models and sessions"]
-    DB[("Relational database<br/>PostgreSQL recommended")]
+    DB[("SQLite database<br/>current implementation")]
     PSP["External payment provider<br/>(only for online card payments)"]
 
     Browser -->|"HTTPS / JSON"| API
@@ -35,9 +35,8 @@ flowchart LR
 Keep the API organized by domain rather than putting business logic in route
 handlers. FastAPI routes validate request/response schemas, authentication
 dependencies establish the user and role, and service functions perform
-transactional business operations through SQLAlchemy. PostgreSQL is a
-recommendation, not a settled project requirement. Use Alembic for schema
-migrations.
+transactional business operations through SQLAlchemy. The current implementation
+uses SQLite and Alembic migrations.
 
 ## 2. Checkout sequence
 
@@ -90,9 +89,9 @@ and make retries safe; a browser redirect alone must never mark it paid.
 
 ## 3. Fulfillment and delivery sequence
 
-This follows the prototype's warehouse flow (confirm, assign a driver and date)
-and driver flow (mark collected/shipped, then delivered). The use cases also
-include vendors marking items ready; the current frontend has no vendor routes.
+This follows the warehouse flow (confirm, assign a driver and date), vendor flow
+(mark fulfillment ready), and driver flow (mark collected/shipped, then
+delivered).
 
 ```mermaid
 sequenceDiagram
@@ -360,11 +359,9 @@ sequenceDiagram
 The database design should ensure an adjustment cannot reduce on-hand stock
 below the quantity already reserved for orders.
 
-## 6. Proposed state models
+## 6. State models
 
-The order states match the current frontend prototype. The diagrams are a
-backend proposal; cancellation permissions and exact timing remain unresolved
-in the product documentation.
+These state models reflect the implemented backend transitions.
 
 ```mermaid
 stateDiagram-v2
@@ -398,7 +395,7 @@ stateDiagram-v2
 A retry creates a new `Payment` attempt for the order; it does not reopen the
 failed attempt.
 
-## 7. Suggested API boundary
+## 7. API boundary
 
 Use versioned JSON endpoints; return Pydantic response schemas rather than
 SQLAlchemy objects directly.
@@ -414,45 +411,25 @@ SQLAlchemy objects directly.
 | Vendor | `GET /api/v1/vendor/orders`, `PATCH /api/v1/vendor/fulfillments/{id}` | Vendor role; planned workflow |
 | Admin | User, approval, category, and reporting endpoints | Admin role |
 
-These are illustrative boundaries, not a finalized API contract. Enforce
-object-level access as well as roles: for example, a shopper may only read
-their orders, and a driver may only update assigned deliveries.
+The implementation and response schemas are in `backend/app/api/v1/` and
+`backend/app/schemas/`. Object-level access is enforced as well as roles: a
+shopper may only read their orders, and a driver may only update assigned
+deliveries.
 
-## 8. Decisions to settle before implementation
+## 8. Implementation decisions
 
-- **Delivery fee:** the frontend currently uses a fixed fee, but the intended
-  business rule is undecided. Define it server-side and save the charged amount
-  on the order.
-- **Cancellation and stock reservation:** define who may cancel, until when,
-  whether stock is reserved at checkout, and when reservations expire.
-- **Order preparation:** the UI uses `pending → confirmed → shipped`; the
-  diagrams/use cases also describe vendors preparing items. Decide whether
-  vendor readiness is a separate `VendorFulfillment` state and what must be
-  ready before warehouse confirmation.
-- **Driver assignment:** the wireframe has warehouse staff choose a driver;
-  the page-design notes also mention automatic assignment. The proposed API
-  supports manual assignment first.
-- **Payments:** select a card provider, define transfer verification, and
-  confirm cash collection/reconciliation rules. Never store card credentials.
-- **Currency:** the prototype displays DZD; confirm currency, precision, and
-  display/rounding rules for the backend.
-- **Approval:** define which account roles require approval and what happens to
-  pending or blocked users.
-- **Database/deployment:** confirm PostgreSQL and hosting before selecting
-  production connection, backup, and migration procedures.
+The original design questions were resolved as recorded in
+[`backend/DECISIONS.md`](../backend/DECISIONS.md). That file documents the
+currency/fee, approval, cancellation, reservation, payment, and SQLite choices,
+plus remaining limitations.
 
-## 9. Implementation order
+## 9. Implementation status
 
-1. Define the role, account approval, order, and payment policies above.
-2. Set up FastAPI, SQLAlchemy sessions, configuration, Alembic, and a health
-   endpoint.
-3. Implement public categories/products and seed development-only data.
-4. Add authentication and server-side role/object authorization.
-5. Implement checkout as a transactional operation with price snapshots,
-   inventory reservation, and order history.
-6. Add warehouse dispatch, driver status updates, stock movement auditing, and
-   payment provider integration.
-7. Replace frontend seed/localStorage reads with API calls domain by domain.
+The setup, schema/migrations, authentication, catalog, transactional checkout,
+warehouse/vendor/driver workflows, stock movements, payment records, admin API,
+and React API integration described here have been implemented. Some admin
+payment and catalog-management operations remain available through the API
+without dedicated frontend screens.
 
 Do not treat the frontend's role guard, demo accounts, local totals, or
 `localStorage` as security or authoritative business data.
