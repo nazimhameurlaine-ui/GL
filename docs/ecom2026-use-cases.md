@@ -2,7 +2,7 @@
 
 One diagram per role. Rounded shapes are use cases; dotted arrows show «include» and «extend» relationships.
 
-These diagrams describe the intended system scope, not the current implementation. The frontend is a prototype using seeded data and `localStorage`; its sign-in and role checks are demo-only, and it is not connected to a backend API. In particular, vendor workflows and several admin workflows shown here do not yet have frontend routes. See [the current route map](ecom2026-navigation.md#current-frontend-routes).
+These diagrams describe the intended system scope, not the current implementation. The frontend is a prototype using seeded data and `localStorage`; its sign-in and role checks are demo-only, and it is not connected to a backend API. In particular, vendor workflows and several admin workflows shown here do not yet have frontend routes. See [the current route map](ecom2026-navigation.md#current-frontend-routes) and the [backend design proposal](ecom2026-backend-design.md).
 
 ## Visitor
 

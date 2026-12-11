@@ -8,6 +8,8 @@ This document describes the planned product scope; it is not a checklist of full
 
 Current routes are listed in [the navigation document](ecom2026-navigation.md). Sign-in checks bundled demo users, and sign-up is a UI demonstration; neither communicates with a server.
 
+The proposed backend API, data model, and request flows are documented in [the backend design proposal](ecom2026-backend-design.md).
+
 ## Pages (28)
 
 The "Wireframe" column gives the page number in the French mock-ups. "None" means the page still needs one.
