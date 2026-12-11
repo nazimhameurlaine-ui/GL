@@ -4,7 +4,7 @@
 
 ‏Ecom 2026 هو موقع تاع بيع وشراء، فيه بزاف بيّاعين (vendors) يعرضو السلعة تاعهم. أي واحد يقدر يتفرّج، بصح باش يشري لازم يدير compte ويدخل بيه. يقدر يشري من عدة بيّاعين في commande وحدة، ويخلّص بالكارطة ولا كي توصلو السلعة. سائق (driver) واحد يجمع السلعة ويوصلها، والـ admin يراقب كلش.
 
-دروك رانا غير في **التصميم**: ما كاين حتى code، ومازال ما خيّرناش لغة البرمجة. الصفحات راهم في `ecom2026-pages.md`، وشكون يقدر يدير واش راه في `ecom2026-use-cases.md`، وكيفاش تتنقل بين الصفحات في `ecom2026-navigation.md`.
+المشروع فيه واجهة ويب مبنية بـ **React** و **Vite**. الكود والـ dependencies تاع الواجهة راهم داخل `frontend`.
 
 ---
 
@@ -27,7 +27,8 @@
 1. دير compte في https://github.com، ابعث الـ username تاعك لمول المشروع، ومن بعد اقبل الـ invitation.
 2. هبّط **Git** من https://git-scm.com/downloads/win وركّبو. خليك تكليكي **Next** حتى يكمل.
 3. هبّط **VS Code** من https://code.visualstudio.com وركّبو.
-4. حل VS Code، ومن الفوق كليكي **Terminal** ثم **New Terminal**. اكتب هاذو سطر بسطر، بالاسم والـ email تاعك:
+4. هبّط وثبّت **Node.js (نسخة LTS)** من https://nodejs.org. هذا يثبّت `npm` معاه، و`npm` هو اللي يحمّل dependencies تاع المشروع.
+5. حل VS Code، ومن الفوق كليكي **Terminal** ثم **New Terminal**. اكتب هاذو سطر بسطر، بالاسم والـ email تاعك:
 
 </div>
 
@@ -38,51 +39,85 @@ git config --global user.email "you@example.com"
 
 <div dir="rtl">
 
-5. سكّر VS Code وعاود حلّو.
+6. سكّر VS Code وعاود حلّو.
 
 ## الطريقة 1: بـ VS Code (الساهلة، ننصحوكم بيها)
 
 ### تهبّط المشروع (أول مرة برك)
 
 1. اضغط `Ctrl+Shift+P`، اكتب `Git: Clone` واضغط Enter.
-2. الصق الرابط `REPO-LINK` (مول المشروع يعطيهولك).
+2. الصق الرابط `https://github.com/nazimhameurlaine-ui/GL.git`.
 3. إذا طلب منك تدخل لـ GitHub، وافق وكمّل في الـ navigateur.
 4. خيّر وين تحط الدوسي، ومن بعد كليكي **Open**.
+5. من VS Code حل **Terminal** ثم **New Terminal**، واكتب:
+
+</div>
+
+```bash
+npm --prefix frontend install
+```
+
+<div dir="rtl">
+
+`npm install` تحمّل dependencies وتجهّز المشروع. ديرها أول مرة بعد الـ clone، وعاودها غير إذا تبدّل `package.json` أو `package-lock.json`.
 
 ### كل مرة تحب تخدم
 
-1. **روح لـ main:** لتحت على اليسار تلقى اسم الـ branch. كليكي عليه وخيّر `main`.
+1. **روح لـ master:** لتحت على اليسار تلقى اسم الـ branch. كليكي عليه وخيّر `master`.
 2. **جيب الجديد:** حل **Source Control** بـ `Ctrl+Shift+G`، كليكي `...` ثم **Pull**.
-3. **دير branch جديد:** كليكي على `main` لتحت، خيّر **Create new branch**، وسمّيه مثلا `amine-home-page` (بالحروف اللاتينية وبلا فراغات).
-4. **اخدم** وسجّل الملفات بـ `Ctrl+S`.
-5. **راجع:** في Source Control كليكي على كل ملف باش تشوف واش تبدّل.
-6. **Commit:** كليكي `+` حدا الملفات اللي تحبهم، اكتب جملة قصيرة تشرح واش درت، وكليكي **Commit**.
-7. **Push:** كليكي **Publish Branch**. إذا زدت commit من بعد، كليكي **Sync Changes**.
-8. **Pull request:** روح للمشروع في GitHub، كليكي **Compare & pull request** ثم **Create pull request**. قول للجماعة، وخلي **واحد آخر** يراجع ويكليكي **Merge**.
+3. **دير branch جديد:** كليكي على `master` لتحت، خيّر **Create new branch**، وسمّيه مثلا `amine-home-page` (بالحروف اللاتينية وبلا فراغات).
+4. **شغّل الموقع:** افتح Terminal داخل VS Code وشغّل أوامر الواجهة:
+
+</div>
+
+```bash
+npm --prefix frontend run dev
+```
+
+<div dir="rtl">
+
+افتح الرابط اللي يبان في Terminal (غالبا `http://localhost:5173`). كي تحب توقف الموقع، اضغط `Ctrl+C`.
+
+5. **اخدم** وسجّل الملفات بـ `Ctrl+S`.
+6. **راجع:** في Source Control كليكي على كل ملف باش تشوف واش تبدّل.
+7. **Commit:** كليكي `+` حدا الملفات اللي تحبهم، اكتب جملة قصيرة تشرح واش درت، وكليكي **Commit**.
+8. **Push:** كليكي **Publish Branch**. إذا زدت commit من بعد، كليكي **Sync Changes**.
+9. **Pull request:** روح للمشروع في GitHub، كليكي **Compare & pull request** ثم **Create pull request**. قول للجماعة، وخلي **واحد آخر** يراجع ويكليكي **Merge**.
 
 **نصيحة:** باش تقرا ملف `.md` بشكل مليح في VS Code، اضغط `Ctrl+Shift+V`.
 
 ## الطريقة 2: بالـ Terminal
 
-أول مرة برك:
+أول مرة برك، هبّط المشروع وثبّت dependencies:
 
 </div>
 
 ```bash
-git clone REPO-LINK ecom2026
-cd ecom2026
+git clone https://github.com/nazimhameurlaine-ui/GL.git
+cd GL
+npm --prefix frontend install
 ```
 
 <div dir="rtl">
 
-من بعد حل الدوسي في VS Code (**File** ثم **Open Folder**) وحل Terminal. كل مرة، قبل ما تخدم:
+من بعد حل الدوسي في VS Code (**File** ثم **Open Folder**). كل مرة، قبل ما تخدم، جيب التغييرات وافتح branch جديد:
 
 </div>
 
 ```bash
-git switch main
+git switch master
 git pull
 git switch -c yourname-what-you-are-doing
+```
+
+<div dir="rtl">
+
+باش تشغّل الموقع بعد ما تدخل للـ branch، شغّل:
+
+</div>
+
+```bash
+npm --prefix frontend run dev
 ```
 
 <div dir="rtl">
@@ -112,7 +147,7 @@ git push -u origin HEAD
 
 ## قواعد مهمة
 
-- ما تخدمش ديراكت في `main`.
+- ما تخدمش ديراكت في `master`.
 - ما تحطش mot de passe ولا مفاتيح سرية في المشروع.
 - ما تكتبش commande فيها `‎--force` ولا `reset --hard` قبل ما تسقسي.
 - إذا خرجلك **Merge conflict** ولا أي erreur، ما تخمّنش. انسخ الرسالة كاملة وابعثها للجماعة ولا للـ AI.
