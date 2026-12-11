@@ -61,20 +61,17 @@ npm --prefix frontend install
 
 `npm install` تحمّل dependencies وتجهّز المشروع. ديرها أول مرة بعد الـ clone، وعاودها غير إذا تبدّل `package.json` أو `package-lock.json`.
 
-باش تخدم المشروع كامل، لازم تشغّل الـ **backend** والواجهة كل واحد في Terminal:
-
-1. حضّر وشغّل الـ backend حسب التعليمات في [`backend/README.md`](backend/README.md).
-2. خلي الـ backend خدام، وافتح Terminal ثاني من جذر المشروع وشغّل:
-
-</div>
+تقدر تشغّل الـ **backend** والواجهة معا بأمر واحد من جذر المشروع:
 
 ```bash
-npm --prefix frontend run dev
+./run.sh
 ```
 
 <div dir="rtl">
 
-الواجهة تتصل تلقائيا بالـ API على `http://127.0.0.1:8000`. بيانات المنتجات والطلبات والحسابات تجي من الـ backend؛ الـ panier فقط يبقى محفوظ في navigateur.
+السكريبت يجهّز dependencies، يشغّل migrations والـ seed إذا قاعدة البيانات فارغة، يطلق السيرفرين ويفتح الموقع في navigateur. إذا أول مرة، ينسخ `backend/.env.example` لـ `backend/.env`؛ عمّر كلمات مرور demo الستة وعاود `./setup.sh`. خليه خدام، واضغط `Ctrl+C` باش توقف السيرفرين. لازم `uv` وNode.js/npm، والمنافذ 8000 و5173 يكونو فارغين.
+
+تقدر كذلك تشغّلهم يدويا حسب التعليمات في [`backend/README.md`](backend/README.md). الواجهة تتصل تلقائيا بالـ API على `http://127.0.0.1:8000`. بيانات المنتجات والطلبات والحسابات تجي من الـ backend؛ الـ panier فقط يبقى محفوظ في navigateur.
 
 ### كل مرة تحب تخدم
 
