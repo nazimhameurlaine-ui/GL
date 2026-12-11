@@ -2,6 +2,12 @@
 
 An e-commerce website where shoppers buy from vendors, warehouse and stock staff handle orders and inventory, and drivers deliver.
 
+## Frontend implementation status
+
+This document describes the planned product scope; it is not a checklist of fully working features. The current React frontend is a client-side prototype with seeded data and browser-local state, not a backend-connected application. Its routes cover the shopper, warehouse, stock, driver, and some admin screens. The account page, vendor product/order screens, and admin approvals, user/product/category management, and dedicated orders-and-sales page do not currently have routes.
+
+Current routes are listed in [the navigation document](ecom2026-navigation.md). Sign-in checks bundled demo users, and sign-up is a UI demonstration; neither communicates with a server.
+
 ## Pages (28)
 
 The "Wireframe" column gives the page number in the French mock-ups. "None" means the page still needs one.
@@ -66,7 +72,7 @@ The "Wireframe" column gives the page number in the French mock-ups. "None" mean
 
 ## Order status
 
-**Pending → Confirmed / Prepared → Shipped → Delivered**, or **Cancelled**
+The frontend prototype currently uses **Pending → Confirmed → Shipped → Delivered**, or **Cancelled** (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`). It has no `prepared` status. Confirm whether the intended workflow needs a separate preparation status before treating this as the final business rule.
 
 ## To settle
 

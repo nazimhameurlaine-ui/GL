@@ -2,6 +2,8 @@
 
 Based on the French wireframes (22 pages). Solid arrows are links between pages; dotted arrows need a sign-in or pass work to another role.
 
+The diagrams below describe the intended wireframe flow. The current frontend routes are in `frontend/src/App.jsx`; they are not all implemented features, and sign-in/role checks are demo-only.
+
 ## Public, sign-in and shopper
 
 ```mermaid
@@ -55,6 +57,19 @@ flowchart LR
 | Driver | P5 → P21 → P22 |
 
 A shopper who isn't signed in goes through P5 before P7.
+
+## Current frontend routes
+
+| Area | Routes |
+|---|---|
+| Public and shopper | `/`, `/resultats`, `/produit/:id`, `/panier`, `/validation`, `/paiement`, `/confirmation`, `/commandes`, `/commandes/:id` |
+| Sign-in and sign-up | `/connexion`, `/inscription` |
+| Warehouse | `/magasin`, `/magasin/commandes`, `/magasin/livraisons/:id` |
+| Stock management | `/stock`, `/stock/mise-a-jour`, `/stock/historique` |
+| Admin | `/admin`, `/admin/stock`, `/admin/travail` |
+| Driver | `/livreur`, `/livreur/:id` |
+
+Protected routes check the demo user's role in frontend state. The frontend currently has no backend API integration or server-side authentication. Vendor routes, an account page, admin approvals and user/product/category management, and a dedicated admin orders-and-sales page are not implemented.
 
 ## Gaps to fix in the wireframes
 
