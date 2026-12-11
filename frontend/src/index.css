@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #0f5e59;
+  --color-brand-strong: #0a4440;
+  --color-brand-soft: #e2f0ee;
+  --color-signal: #f2a900;
+  --color-signal-soft: #fdf1d3;
+  --color-signal-ink: #6b4a00;
+  --color-ink: #182230;
+  --color-muted: #566274;
+  --color-line: #d8dee4;
+  --color-line-strong: #7d8896;
+  --color-canvas: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-info: #1d4f91;
+  --color-info-soft: #e4edf8;
+  --color-transit: #5b3a8e;
+  --color-transit-soft: #efe8f8;
+  --color-success: #1f6b3a;
+  --color-success-soft: #e4f3e9;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+}
