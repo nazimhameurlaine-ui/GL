@@ -17,11 +17,11 @@ mock provider and the configured database is SQLite.
 flowchart LR
     Browser["React + Vite frontend"]
     API["FastAPI REST API"]
-    Auth["Authentication and role authorization"]
+    Auth["Authentication and role authorization<br/>(protected routes)"]
     Services["Domain services<br/>catalog, orders, stock, delivery"]
     ORM["SQLAlchemy models and sessions"]
     DB[("SQLite database<br/>current implementation")]
-    PSP["External payment provider<br/>(only for online card payments)"]
+    PSP["Payment provider interface<br/>(mock now; external adapter later)"]
 
     Browser -->|"HTTPS / JSON"| API
     API --> Auth
@@ -59,7 +59,7 @@ sequenceDiagram
     API->>Auth: Validate access token and shopper role
     Auth-->>API: Authenticated shopper
     API->>Service: Create order request
-    Service->>DB: Begin transaction, load products, and lock inventory
+    Service->>DB: Begin SQLite write transaction, load products and inventory
     DB-->>Service: Current prices and available quantities
     Service->>Service: Recalculate totals and validate stock
     Service->>DB: Create order, item snapshots, reservation,<br/>payment record, and initial status history
@@ -68,7 +68,8 @@ sequenceDiagram
     opt Online card payment
         Service->>Pay: Create payment intent using server-calculated amount
         Pay-->>Service: Payment intent reference
-        Service->>DB: Save provider reference and pending payment status
+        Service->>DB: Begin new transaction and save provider reference
+        Service->>DB: Commit payment reference
     end
     Service-->>API: Order and payment instructions
     API-->>UI: 201 Created, order ID, totals, next action
@@ -158,13 +159,162 @@ Every transition must be checked on the server against the current state and
 the caller's role. A status update should append history in the same database
 transaction; do not allow clients to directly set arbitrary statuses.
 
-## 4. Implemented data model (class diagram)
+## 4. Conceptual data model (CDM)
+
+This domain-level model describes business concepts and key attributes; its
+types are illustrative, not database storage declarations. `VendorFulfillment`
+groups items from the same vendor for preparation; the warehouse still
+coordinates one delivery for the order.
+
+```mermaid
+classDiagram
+    class User {
+        UUID id
+        string email
+        string role
+        string account_status
+    }
+    class Address {
+        UUID id
+        UUID user_id
+        string address_text
+        boolean is_default
+    }
+    class VendorProfile {
+        UUID id
+        UUID user_id
+        string approval_status
+        string pickup_address
+    }
+    class DriverProfile {
+        UUID id
+        UUID user_id
+        string approval_status
+        boolean available
+    }
+    class Category {
+        UUID id
+        string name
+        boolean active
+    }
+    class Product {
+        UUID id
+        UUID vendor_id
+        UUID category_id
+        string name
+        decimal unit_price
+        string currency
+        boolean active
+    }
+    class Inventory {
+        UUID product_id
+        int on_hand
+        int reserved
+    }
+    class StockMovement {
+        UUID id
+        UUID product_id
+        UUID changed_by
+        int quantity_delta
+        string reason
+        UUID order_id
+    }
+    class Order {
+        UUID id
+        UUID shopper_id
+        string status
+        string delivery_address_snapshot
+        decimal subtotal
+        decimal delivery_fee
+        decimal total
+        string currency
+    }
+    class OrderItem {
+        UUID id
+        UUID order_id
+        UUID product_id
+        int quantity
+        decimal unit_price_snapshot
+        string product_name_snapshot
+    }
+    class InventoryReservation {
+        UUID id
+        UUID order_item_id
+        int quantity
+        string status
+    }
+    class VendorFulfillment {
+        UUID id
+        UUID order_id
+        UUID vendor_id
+        string status
+        datetime ready_at
+    }
+    class Delivery {
+        UUID id
+        UUID order_id
+        UUID driver_id
+        date planned_date
+        datetime collected_at
+        datetime delivered_at
+    }
+    class Payment {
+        UUID id
+        UUID order_id
+        string method
+        string status
+        decimal amount
+        string provider_reference
+    }
+    class OrderStatusHistory {
+        UUID id
+        UUID order_id
+        UUID changed_by
+        string status
+        datetime changed_at
+    }
+
+    User "1" --> "0..*" Address : owns
+    User "1" --> "0..1" VendorProfile : may have
+    User "1" --> "0..1" DriverProfile : may have
+    VendorProfile "1" --> "0..*" Product : lists
+    Category "1" --> "0..*" Product : classifies
+    Product "1" --> "1" Inventory : has
+    Product "1" --> "0..*" StockMovement : records
+    User "0..1" --> "0..*" StockMovement : records as actor
+    Order "0..1" --> "0..*" StockMovement : may cause
+    User "1" --> "0..*" Order : places
+    Order "1" *-- "1..*" OrderItem : contains
+    Product "1" --> "0..*" OrderItem : referenced by
+    OrderItem "1" --> "0..1" InventoryReservation : reserves
+    Order "1" --> "0..*" VendorFulfillment : split by vendor
+    VendorProfile "1" --> "0..*" VendorFulfillment : prepares
+    VendorFulfillment "1" --> "1..*" OrderItem : groups
+    Order "1" --> "0..1" Delivery : fulfilled by
+    DriverProfile "1" --> "0..*" Delivery : assigned
+    Order "1" --> "0..*" Payment : paid through
+    Order "1" *-- "1..*" OrderStatusHistory : records
+    User "0..1" --> "0..*" OrderStatusHistory : changes
+```
+
+The conceptual diagram intentionally omits implementation details such as
+idempotency keys, payment-provider event deduplication, and audit metadata.
+Optional conceptual features are not necessarily implemented; see the class
+diagram below and [`backend/DECISIONS.md`](../backend/DECISIONS.md) for the
+current model and scope. The conceptual model expresses business expectations
+(for example, each product has inventory); the implementation diagram shows
+database cardinalities, which may permit missing related rows.
+
+## 5. Implementation class diagram
 
 This class diagram reflects the SQLAlchemy entities in
 `backend/app/models/entities.py`, including their persisted attributes and
-foreign-key relationships. Monetary amounts are stored as integer minor units
-(for example, cents); API schemas format them for display. `VendorFulfillment`
-groups an order's items by vendor, while the order has one delivery assignment.
+foreign-key relationships. Multiplicities describe what the schema permits;
+application rules may require more (for example, at least one order item).
+Monetary amounts are stored as integer minor units (centimes); API schemas
+format them for display. `VendorFulfillment` groups order items by vendor,
+while each order may have at most one delivery assignment. Payment attempts
+are separate records, so an order may have multiple payment records.
 
 ```mermaid
 classDiagram
@@ -335,16 +485,16 @@ classDiagram
     User "0..1" --> "0..*" StockMovement : records as actor
     Order "0..1" --> "0..*" StockMovement : may cause
     User "1" --> "0..*" Order : places
-    Order "1" *-- "1..*" OrderItem : contains
+    Order "1" *-- "0..*" OrderItem : contains
     Product "1" --> "0..*" OrderItem : referenced by
     OrderItem "1" --> "0..1" InventoryReservation : reserves
     Order "1" --> "0..*" VendorFulfillment : split by vendor
     VendorProfile "1" --> "0..*" VendorFulfillment : prepares
-    VendorFulfillment "0..1" --> "0..*" OrderItem : groups
+    VendorFulfillment "1" --> "0..*" OrderItem : groups
     Order "1" --> "0..1" Delivery : fulfilled by
     DriverProfile "1" --> "0..*" Delivery : assigned
     Order "1" --> "0..*" Payment : paid through
-    Order "1" *-- "1..*" OrderStatusHistory : records
+    Order "1" *-- "0..*" OrderStatusHistory : records
     User "0..1" --> "0..*" OrderStatusHistory : changes
     User "0..1" --> "0..*" Payment : collects
     User "0..1" --> "0..*" Payment : verifies
@@ -356,12 +506,12 @@ Important modeling rules:
 - Keep the order's delivery address and each order item's name and unit price as
   snapshots. Product or profile edits must not rewrite past orders.
 - Calculate `total` on the server from the saved item prices and delivery fee.
-  Use fixed-precision decimal values, not floating-point numbers; settle the
-  project's currency and rounding policy before implementation.
+  The implementation stores integer minor units (centimes) in DZD and formats
+  money as decimal strings in the API.
 - Treat `available` stock as `on_hand - reserved`. Reserve stock atomically
-  during checkout to prevent overselling; release or consume reservations on
-  cancellation or dispatch. The reservation expiry/cancellation policy is
-  still a product decision.
+  during checkout to prevent overselling; the implementation consumes
+  reservations when an order ships and releases them on cancellation. Checkout
+  reservations do not expire automatically.
 - Record manual stock changes and order-related stock changes as auditable
   movements. Treat the movement log as append-only; correct mistakes with a
   compensating movement. Prevent `on_hand` or `reserved` from becoming negative.
@@ -372,7 +522,7 @@ Important modeling rules:
   lines at checkout; a persisted `Cart`/`CartItem` model is optional if carts
   later need to sync across devices.
 
-## 5. Stock adjustment sequence
+## 6. Stock adjustment sequence
 
 This follows the stock update screen: an authorized stock manager submits a
 signed quantity delta and reason. The inventory update and audit record must
@@ -389,7 +539,7 @@ sequenceDiagram
     Manager->>UI: Choose product, quantity delta, and reason
     UI->>API: POST /api/v1/stock/movements
     API->>Service: Authorize stock role and validate request
-    Service->>DB: Begin transaction and lock inventory row
+    Service->>DB: BEGIN IMMEDIATE transaction and read inventory
     DB-->>Service: Current on-hand and reserved quantities
     alt Adjustment would reduce on-hand below reserved
         Service-->>API: Reject adjustment
@@ -406,7 +556,7 @@ sequenceDiagram
 The database design should ensure an adjustment cannot reduce on-hand stock
 below the quantity already reserved for orders.
 
-## 6. State models
+## 7. State models
 
 These state models reflect the implemented backend transitions.
 
@@ -442,7 +592,7 @@ stateDiagram-v2
 A retry creates a new `Payment` attempt for the order; it does not reopen the
 failed attempt.
 
-## 7. API boundary
+## 8. API boundary
 
 Use versioned JSON endpoints; return Pydantic response schemas rather than
 SQLAlchemy objects directly.
@@ -463,54 +613,56 @@ The implementation and response schemas are in `backend/app/api/v1/` and
 shopper may only read their orders, and a driver may only update assigned
 deliveries.
 
-## 8. Diagramme de contrôle
+## 9. Diagramme de contrôle
 
 Ce diagramme montre le contrôle d'une requête côté backend, depuis la réception
-par l'API jusqu'au retour de la réponse. Les opérations qui modifient l'état
-utilisent une transaction SQLAlchemy; toute requête dont l'état ou le rôle n'est
-pas valide ne peut pas poursuivre.
+par l'API jusqu'au retour de la réponse. Les routes publiques, protégées et les
+webhooks suivent des chemins de validation distincts. Les opérations qui
+modifient l'état utilisent une transaction SQLAlchemy; les écritures SQLite
+démarrent avec `BEGIN IMMEDIATE`.
 
 ```mermaid
 flowchart TD
     Client["Client React"] -->|"Requête HTTP JSON"| Router["Route API versionnée"]
-    Router --> Auth["Authentification du jeton"]
-    Auth -->|"Jeton invalide ou absent"| Reject401["401 Unauthorized"]
-    Auth -->|"Utilisateur identifié"| Role["Autorisation du rôle"]
-    Role -->|"Rôle non autorisé"| Reject403["403 Forbidden"]
-    Role -->|"Rôle autorisé"| Schema["Validation Pydantic"]
-    Schema -->|"Entrée invalide"| Reject422["422 Unprocessable Entity"]
-    Schema -->|"Entrée valide"| Domain{"Domaine demandé"}
+    Router --> Kind{"Type de route"}
 
-    Domain -->|"Lecture publique"| Public["Consultation catalogue"]
-    Domain -->|"Commande, stock ou livraison"| Service["Service métier"]
-    Domain -->|"Webhook de paiement"| Webhook["Vérification de la signature"]
+    Kind -->|"Publique"| PublicSchema["Validation Pydantic"]
+    PublicSchema -->|"Entrée invalide"| Reject422["422 Unprocessable Entity"]
+    PublicSchema -->|"Valide"| PublicRead["Lecture catalogue"]
+    PublicRead --> DBRead["SQLAlchemy / SQLite"]
+    DBRead --> Response["Réponse JSON"]
 
-    Public -->|"Requête de données"| DBRead["SQLAlchemy / SQLite"]
-    DBRead --> PublicResult["Données autorisées"]
-    PublicResult --> Response["Réponse JSON"]
-
-    Service -->|"Commencer la transaction"| Transaction["Chargement et verrouillage des données"]
+    Kind -->|"Protégée"| Auth["Valider jeton et compte"]
+    Auth -->|"Jeton invalide / compte bloqué"| Reject401["401 Unauthorized"]
+    Auth -->|"Utilisateur authentifié"| Role["Vérifier rôle et accès à l'objet"]
+    Role -->|"Refus"| Reject403["403 / 404 selon la ressource"]
+    Role -->|"Autorisé"| ProtectedSchema["Validation Pydantic"]
+    ProtectedSchema -->|"Entrée invalide"| Reject422
+    ProtectedSchema -->|"Valide"| Service["Service métier"]
+    Service --> Transaction["BEGIN IMMEDIATE / transaction SQLAlchemy"]
     Transaction --> Rules{"Règles métier et transition valides?"}
-    Rules -->|"Stock insuffisant ou transition interdite"| Conflict["Rollback / 409 ou 400"]
-    Rules -->|"Accès à un objet non autorisé"| NotFound["Rollback / 403 ou 404"]
+    Rules -->|"Stock insuffisant ou conflit"| Conflict["Rollback / erreur 4xx"]
     Rules -->|"Valide"| Write["Créer ou modifier les données"]
-    Write --> Event["Ajouter l'historique si nécessaire"]
-    Event --> Commit["Commit SQLAlchemy"]
+    Write --> History["Enregistrer historique si nécessaire"]
+    History --> Commit["Commit SQLAlchemy"]
     Commit -->|"Succès"| Response
-    Commit -->|"Échec technique"| Rollback["Rollback / erreur 500"]
+    Commit -->|"Erreur technique"| Rollback["Rollback / erreur 500"]
     Conflict --> Response
-    NotFound --> Response
-    Reject401 --> Response
-    Reject403 --> Response
-    Reject422 --> Response
     Rollback --> Response
 
-    Webhook -->|"Signature invalide"| RejectWebhook["400 / Webhook rejeté"]
-    Webhook -->|"Signature valide"| Idempotency["Chercher l'événement déjà traité"]
-    Idempotency -->|"Déjà traité"| Ack["Réponse idempotente"]
-    Idempotency -->|"Nouvel événement"| Paid["Mettre à jour le paiement une seule fois"]
-    Paid --> Commit
+    Kind -->|"Webhook paiement"| Signature["Vérifier HMAC et horodatage"]
+    Signature -->|"Invalide"| RejectWebhook["401 / webhook rejeté"]
+    Signature -->|"Valide"| WebhookTransaction["BEGIN IMMEDIATE / transaction SQLAlchemy"]
+    WebhookTransaction --> Idempotency["Chercher provider + event ID"]
+    Idempotency -->|"Déjà traité, même payload"| DuplicateRollback["Rollback"]
+    Idempotency -->|"Event ID réutilisé avec autre payload"| WebhookConflict["Rollback / 409"]
+    Idempotency -->|"Nouvel événement"| PaymentUpdate["Mettre à jour Payment et enregistrer l'événement"]
+    PaymentUpdate --> Commit
+    Reject401 --> Response
+    Reject403 --> Response
     RejectWebhook --> Response
+    WebhookConflict --> Response
+    DuplicateRollback --> Ack
     Ack --> Response
 ```
 
@@ -519,14 +671,14 @@ l'autorisation (`a-t-il le rôle nécessaire`) et les règles métier (`l'opéra
 est-elle autorisée dans l'état actuel`). Les contrôles sont répétés côté
 backend même si le frontend masque une action ou affiche un bouton.
 
-## 9. Implementation decisions
+## 10. Implementation decisions
 
 The original design questions were resolved as recorded in
 [`backend/DECISIONS.md`](../backend/DECISIONS.md). That file documents the
 currency/fee, approval, cancellation, reservation, payment, and SQLite choices,
 plus remaining limitations.
 
-## 10. Implementation status
+## 11. Implementation status
 
 The setup, schema/migrations, authentication, catalog, transactional checkout,
 warehouse/vendor/driver workflows, stock movements, payment records, admin API,
