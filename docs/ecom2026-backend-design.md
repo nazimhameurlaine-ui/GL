@@ -59,7 +59,7 @@ sequenceDiagram
     API->>Auth: Validate access token and shopper role
     Auth-->>API: Authenticated shopper
     API->>Service: Create order request
-    Service->>DB: Begin transaction; load products and lock inventory
+    Service->>DB: Begin transaction, load products, and lock inventory
     DB-->>Service: Current prices and available quantities
     Service->>Service: Recalculate totals and validate stock
     Service->>DB: Create order, item snapshots, reservation,<br/>payment record, and initial status history
@@ -120,7 +120,7 @@ sequenceDiagram
 
     Warehouse->>UI: Confirm a pending order
     UI->>API: POST /api/v1/warehouse/orders/{id}/confirm
-    API->>Service: Authorize warehouse role; validate transition
+    API->>Service: Authorize warehouse role and validate transition
     Service->>DB: Update order status and append status history
     DB-->>Service: Commit
     Service-->>UI: Confirmed order
@@ -134,8 +134,8 @@ sequenceDiagram
 
     Driver->>UI: Mark order collected
     UI->>API: PATCH /api/v1/driver/deliveries/{id}/status
-    API->>Service: Authorize assigned driver; validate transition
-    Service->>DB: Set order to shipped; append history
+    API->>Service: Authorize assigned driver and validate transition
+    Service->>DB: Set order to shipped and append history
     DB-->>Service: Commit
     Service-->>UI: Updated delivery
 
@@ -149,7 +149,7 @@ sequenceDiagram
     Driver->>UI: Mark delivery complete
     UI->>API: PATCH /api/v1/driver/deliveries/{id}/status
     API->>Service: Validate delivery and payment rules
-    Service->>DB: Set order to delivered; append history
+    Service->>DB: Set order to delivered and append history
     DB-->>Service: Commit
     Service-->>UI: Completed delivery
 ```
@@ -341,8 +341,8 @@ sequenceDiagram
 
     Manager->>UI: Choose product, quantity delta, and reason
     UI->>API: POST /api/v1/stock/movements
-    API->>Service: Authorize stock role; validate request
-    Service->>DB: Begin transaction; lock inventory row
+    API->>Service: Authorize stock role and validate request
+    Service->>DB: Begin transaction and lock inventory row
     DB-->>Service: Current on-hand and reserved quantities
     alt Adjustment would reduce on-hand below reserved
         Service-->>API: Reject adjustment
