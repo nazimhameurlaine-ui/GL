@@ -69,7 +69,7 @@ npm --prefix frontend install
 
 <div dir="rtl">
 
-في Windows 11 وPowerShell، شغّل `.\run.ps1` من جذر المشروع. هذا السكريبت يشغّل السيرفرين فقط ويفتح الموقع؛ ما يثبّتش dependencies وما يديرش migrations ولا seed. كمّل إعداد المشروع مرة وحدة قبلها، وخلي السكريبت خدام واضغط `Ctrl+C` باش توقف السيرفرين. لازم ملفات إعداد backend والـ dependencies يكونو واجدين، والمنافذ 8000 و5173 يكونو فارغين.
+في Windows 11 وPowerShell، بعد تثبيت Node.js LTS و[`uv`](https://docs.astral.sh/uv/)، شغّل `.\setup.ps1` مرة وحدة من جذر المشروع. هذا يثبّت dependencies، ويحضّر ملفات `.env`، ويدير migrations وseed. إذا طلب منك، عمّر كلمات المرور الستة `DEMO_*_PASSWORD` في `backend\.env` وعاود setup. من بعد شغّل `.\run.ps1`؛ يفتح الموقع ويشغّل السيرفرين، واضغط `Ctrl+C` باش توقفهم. لازم المنافذ 8000 و5173 يكونو فارغين.
 
 في Linux وmacOS، شغّل `./run.sh` بعد إعداد المشروع. لازم `uv` وNode.js/npm، والمنافذ 8000 و5173 يكونو فارغين.
 

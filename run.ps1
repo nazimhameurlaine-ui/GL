@@ -53,6 +53,9 @@ $npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
 if ($null -eq $npmCommand) {
     throw "npm.cmd was not found. Install Node.js and complete the project setup first."
 }
+if ([string]::IsNullOrWhiteSpace($env:ComSpec)) {
+    throw "Could not locate cmd.exe, which is required to launch npm.cmd."
+}
 
 foreach ($port in @(8000, 5173)) {
     if (Test-PortInUse $port) {
@@ -67,8 +70,8 @@ try {
         -WorkingDirectory $backendDir -NoNewWindow -PassThru
 
     Write-Host "Starting frontend at $frontendUrl..."
-    $frontendProcess = Start-Process -FilePath $npmCommand.Source `
-        -ArgumentList @("run", "dev", "--", "--host", "127.0.0.1", "--port", "5173", "--strictPort") `
+    $frontendProcess = Start-Process -FilePath $env:ComSpec `
+        -ArgumentList @("/d", "/c", "npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort") `
         -WorkingDirectory $frontendDir -NoNewWindow -PassThru
 
     $ready = $false
