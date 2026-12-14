@@ -416,14 +416,70 @@ The implementation and response schemas are in `backend/app/api/v1/` and
 shopper may only read their orders, and a driver may only update assigned
 deliveries.
 
-## 8. Implementation decisions
+## 8. Diagramme de contrôle
+
+Ce diagramme montre le contrôle d'une requête côté backend, depuis la réception
+par l'API jusqu'au retour de la réponse. Les opérations qui modifient l'état
+utilisent une transaction SQLAlchemy; toute requête dont l'état ou le rôle n'est
+pas valide ne peut pas poursuivre.
+
+```mermaid
+flowchart TD
+    Client["Client React"] -->|"Requête HTTP JSON"| Router["Route API versionnée"]
+    Router --> Auth["Authentification du jeton"]
+    Auth -->|"Jeton invalide ou absent"| Reject401["401 Unauthorized"]
+    Auth -->|"Utilisateur identifié"| Role["Autorisation du rôle"]
+    Role -->|"Rôle non autorisé"| Reject403["403 Forbidden"]
+    Role -->|"Rôle autorisé"| Schema["Validation Pydantic"]
+    Schema -->|"Entrée invalide"| Reject422["422 Unprocessable Entity"]
+    Schema -->|"Entrée valide"| Domain{"Domaine demandé"}
+
+    Domain -->|"Lecture publique"| Public["Consultation catalogue"]
+    Domain -->|"Commande, stock ou livraison"| Service["Service métier"]
+    Domain -->|"Webhook de paiement"| Webhook["Vérification de la signature"]
+
+    Public -->|"Requête de données"| DBRead["SQLAlchemy / SQLite"]
+    DBRead --> PublicResult["Données autorisées"]
+    PublicResult --> Response["Réponse JSON"]
+
+    Service -->|"Commencer la transaction"| Transaction["Chargement et verrouillage des données"]
+    Transaction --> Rules{"Règles métier et transition valides?"}
+    Rules -->|"Stock insuffisant ou transition interdite"| Conflict["Rollback / 409 ou 400"]
+    Rules -->|"Accès à un objet non autorisé"| NotFound["Rollback / 403 ou 404"]
+    Rules -->|"Valide"| Write["Créer ou modifier les données"]
+    Write --> Event["Ajouter l'historique si nécessaire"]
+    Event --> Commit["Commit SQLAlchemy"]
+    Commit -->|"Succès"| Response
+    Commit -->|"Échec technique"| Rollback["Rollback / erreur 500"]
+    Conflict --> Response
+    NotFound --> Response
+    Reject401 --> Response
+    Reject403 --> Response
+    Reject422 --> Response
+    Rollback --> Response
+
+    Webhook -->|"Signature invalide"| RejectWebhook["400 / Webhook rejeté"]
+    Webhook -->|"Signature valide"| Idempotency["Chercher l'événement déjà traité"]
+    Idempotency -->|"Déjà traité"| Ack["Réponse idempotente"]
+    Idempotency -->|"Nouvel événement"| Paid["Mettre à jour le paiement une seule fois"]
+    Paid --> Commit
+    RejectWebhook --> Response
+    Ack --> Response
+```
+
+Le diagramme distingue l'authentification (`qui est l'utilisateur`),
+l'autorisation (`a-t-il le rôle nécessaire`) et les règles métier (`l'opération
+est-elle autorisée dans l'état actuel`). Les contrôles sont répétés côté
+backend même si le frontend masque une action ou affiche un bouton.
+
+## 9. Implementation decisions
 
 The original design questions were resolved as recorded in
 [`backend/DECISIONS.md`](../backend/DECISIONS.md). That file documents the
 currency/fee, approval, cancellation, reservation, payment, and SQLite choices,
 plus remaining limitations.
 
-## 9. Implementation status
+## 10. Implementation status
 
 The setup, schema/migrations, authentication, catalog, transactional checkout,
 warehouse/vendor/driver workflows, stock movements, payment records, admin API,
