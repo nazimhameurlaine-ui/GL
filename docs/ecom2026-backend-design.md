@@ -158,13 +158,13 @@ Every transition must be checked on the server against the current state and
 the caller's role. A status update should append history in the same database
 transaction; do not allow clients to directly set arbitrary statuses.
 
-## 4. Conceptual data model (CDM)
+## 4. Implemented data model (class diagram)
 
-This UML-style class diagram shows the proposed domain concepts and
-relationships. It is conceptual, not a final SQL schema. `VendorFulfillment`
-groups one order's items by vendor so vendors can prepare their own items while
-the warehouse coordinates one delivery. If vendors will not have separate
-preparation workflows, this entity can be omitted.
+This class diagram reflects the SQLAlchemy entities in
+`backend/app/models/entities.py`, including their persisted attributes and
+foreign-key relationships. Monetary amounts are stored as integer minor units
+(for example, cents); API schemas format them for display. `VendorFulfillment`
+groups an order's items by vendor, while the order has one delivery assignment.
 
 ```mermaid
 classDiagram
@@ -172,15 +172,24 @@ classDiagram
         UUID id
         string email
         string password_hash
+        string name
+        string phone
         string role
         string account_status
         datetime created_at
+        datetime updated_at
     }
     class Address {
         UUID id
         UUID user_id
         string label
+        string recipient_name
+        string phone
         string address_text
+        string city
+        string postal_code
+        boolean is_default
+        datetime created_at
     }
     class VendorProfile {
         UUID id
@@ -197,6 +206,7 @@ classDiagram
     class Category {
         UUID id
         string name
+        string slug
         boolean active
     }
     class Product {
@@ -204,9 +214,15 @@ classDiagram
         UUID vendor_id
         UUID category_id
         string name
-        decimal unit_price
+        string vendor_display_name
+        string description
+        string image_url
+        int price_minor
         string currency
         boolean active
+        int low_stock_threshold
+        datetime created_at
+        datetime updated_at
     }
     class Inventory {
         UUID product_id
@@ -226,28 +242,19 @@ classDiagram
     class Order {
         UUID id
         UUID shopper_id
+        string idempotency_key
+        string request_hash
         string status
         string delivery_address_snapshot
-        decimal subtotal
-        decimal delivery_fee
-        decimal total
+        string recipient_name_snapshot
+        string phone_snapshot
+        string city_snapshot
+        int subtotal_minor
+        int delivery_fee_minor
+        int total_minor
         string currency
         datetime created_at
-    }
-    class OrderItem {
-        UUID id
-        UUID order_id
-        UUID product_id
-        int quantity
-        decimal unit_price_snapshot
-        string product_name_snapshot
-    }
-    class InventoryReservation {
-        UUID id
-        UUID order_item_id
-        int quantity
-        string status
-        datetime created_at
+        datetime updated_at
     }
     class VendorFulfillment {
         UUID id
@@ -255,6 +262,26 @@ classDiagram
         UUID vendor_id
         string status
         datetime ready_at
+    }
+    class OrderItem {
+        UUID id
+        UUID order_id
+        UUID product_id
+        UUID vendor_fulfillment_id
+        int quantity
+        int unit_price_minor
+        int line_total_minor
+        string product_name_snapshot
+        string product_description_snapshot
+        string image_url_snapshot
+    }
+    class InventoryReservation {
+        UUID id
+        UUID order_item_id
+        int quantity
+        string status
+        datetime created_at
+        datetime updated_at
     }
     class Delivery {
         UUID id
@@ -269,8 +296,17 @@ classDiagram
         UUID order_id
         string method
         string status
-        decimal amount
+        int amount_minor
+        string currency
         string provider_reference
+        UUID collected_by
+        datetime collected_at
+        UUID verified_by
+        datetime verified_at
+        UUID refunded_by
+        datetime refunded_at
+        string refund_reason
+        datetime created_at
         datetime updated_at
     }
     class OrderStatusHistory {
@@ -278,7 +314,15 @@ classDiagram
         UUID order_id
         UUID changed_by
         string status
+        string note
         datetime changed_at
+    }
+    class ProcessedWebhookEvent {
+        UUID id
+        string provider
+        string event_id
+        string payload_hash
+        datetime received_at
     }
 
     User "1" --> "0..*" Address : owns
@@ -286,22 +330,25 @@ classDiagram
     User "1" --> "0..1" DriverProfile : may have
     VendorProfile "1" --> "0..*" Product : lists
     Category "1" --> "0..*" Product : classifies
-    Product "1" --> "1" Inventory : has
+    Product "1" --> "0..1" Inventory : has
     Product "1" --> "0..*" StockMovement : records
-    User "1" --> "0..*" StockMovement : records as actor
+    User "0..1" --> "0..*" StockMovement : records as actor
     Order "0..1" --> "0..*" StockMovement : may cause
     User "1" --> "0..*" Order : places
     Order "1" *-- "1..*" OrderItem : contains
     Product "1" --> "0..*" OrderItem : referenced by
-    OrderItem "1" --> "0..*" InventoryReservation : reserves
+    OrderItem "1" --> "0..1" InventoryReservation : reserves
     Order "1" --> "0..*" VendorFulfillment : split by vendor
     VendorProfile "1" --> "0..*" VendorFulfillment : prepares
-    VendorFulfillment "1" *-- "1..*" OrderItem : groups
+    VendorFulfillment "0..1" --> "0..*" OrderItem : groups
     Order "1" --> "0..1" Delivery : fulfilled by
     DriverProfile "1" --> "0..*" Delivery : assigned
     Order "1" --> "0..*" Payment : paid through
     Order "1" *-- "1..*" OrderStatusHistory : records
     User "0..1" --> "0..*" OrderStatusHistory : changes
+    User "0..1" --> "0..*" Payment : collects
+    User "0..1" --> "0..*" Payment : verifies
+    User "0..1" --> "0..*" Payment : refunds
 ```
 
 Important modeling rules:
